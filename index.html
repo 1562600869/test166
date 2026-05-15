@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>代码对比工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            background: #f5f5f5;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 500;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .btn:hover {
+            background: #2980b9;
+        }
+
+        .btn-success {
+            background: #27ae60;
+        }
+
+        .btn-success:hover {
+            background: #219a52;
+        }
+
+        .input-section {
+            display: flex;
+            gap: 10px;
+            padding: 15px;
+            background: #ecf0f1;
+        }
+
+        .input-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-panel label {
+            font-size: 13px;
+            color: #333;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        textarea {
+            width: 100%;
+            height: 120px;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            padding: 10px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 13px;
+            resize: vertical;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .file-upload {
+            display: flex;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .file-upload label {
+            background: #95a5a6;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin: 0;
+        }
+
+        .file-upload label:hover {
+            background: #7f8c8d;
+        }
+
+        .file-upload input {
+            display: none;
+        }
+
+        .diff-container {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+
+        .diff-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            background: #34495e;
+            color: white;
+            padding: 8px 15px;
+            font-size: 13px;
+            font-weight: 500;
+            border-bottom: 1px solid #2c3e50;
+        }
+
+        .code-container {
+            flex: 1;
+            overflow: auto;
+            background: white;
+        }
+
+        .code-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .line-row {
+            height: 24px;
+        }
+
+        .line-num {
+            width: 50px;
+            text-align: right;
+            padding: 0 10px;
+            color: #999;
+            font-size: 12px;
+            background: #f8f9fa;
+            border-right: 1px solid #e9ecef;
+            user-select: none;
+        }
+
+        .line-content {
+            padding: 0 10px;
+            font-size: 13px;
+            white-space: pre;
+        }
+
+        .line-removed {
+            background: #ffebee;
+        }
+
+        .line-removed .line-num {
+            background: #ffcdd2;
+        }
+
+        .line-added {
+            background: #e8f5e9;
+        }
+
+        .line-added .line-num {
+            background: #c8e6c9;
+        }
+
+        .line-unchanged {
+            background: white;
+        }
+
+        .char-removed {
+            background: #ef9a9a;
+            text-decoration: line-through;
+        }
+
+        .char-added {
+            background: #81c784;
+        }
+
+        .fold-row {
+            background: #f5f5f5;
+        }
+
+        .fold-cell {
+            text-align: center;
+            padding: 5px;
+            color: #666;
+            cursor: pointer;
+            font-size: 12px;
+            border-top: 1px solid #ddd;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .fold-cell:hover {
+            background: #e8e8e8;
+        }
+
+        .empty-line {
+            background: #f0f0f0;
+        }
+
+        .empty-line .line-num {
+            background: #e8e8e8;
+        }
+
+        .stats {
+            background: #ecf0f1;
+            padding: 8px 15px;
+            font-size: 13px;
+            color: #333;
+            border-top: 1px solid #bdc3c7;
+        }
+
+        .stats span {
+            margin-right: 20px;
+        }
+
+        .added-count {
+            color: #27ae60;
+            font-weight: 500;
+        }
+
+        .removed-count {
+            color: #e74c3c;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>代码对比工具</h1>
+        <div class="controls">
+            <button class="btn btn-success" onclick="compare()">开始对比</button>
+            <button class="btn" onclick="clearAll()">清空</button>
+            <button class="btn" onclick="expandAll()">展开全部</button>
+        </div>
+    </div>
+
+    <div class="input-section">
+        <div class="input-panel">
+            <label>原始代码</label>
+            <textarea id="originalText" placeholder="请粘贴原始代码或上传文件"></textarea>
+            <div class="file-upload">
+                <label for="originalFile">上传文件</label>
+                <input type="file" id="originalFile" onchange="loadFile(this, 'originalText')">
+            </div>
+        </div>
+        <div class="input-panel">
+            <label>修改后代码</label>
+            <textarea id="modifiedText" placeholder="请粘贴修改后代码或上传文件"></textarea>
+            <div class="file-upload">
+                <label for="modifiedFile">上传文件</label>
+                <input type="file" id="modifiedFile" onchange="loadFile(this, 'modifiedText')">
+            </div>
+        </div>
+    </div>
+
+    <div class="stats" id="stats">
+        <span>新增: <span class="added-count" id="addedCount">0</span> 行</span>
+        <span>删除: <span class="removed-count" id="removedCount">0</span> 行</span>
+    </div>
+
+    <div class="diff-container">
+        <div class="diff-panel">
+            <div class="panel-header">原始代码</div>
+            <div class="code-container" id="leftPanel" onscroll="syncScroll(this, 'rightPanel')">
+                <table class="code-table" id="leftTable"></table>
+            </div>
+        </div>
+        <div class="diff-panel">
+            <div class="panel-header">修改后代码</div>
+            <div class="code-container" id="rightPanel" onscroll="syncScroll(this, 'leftPanel')">
+                <table class="code-table" id="rightTable"></table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isSyncing = false;
+
+        function loadFile(input, targetId) {
+            const file = input.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById(targetId).value = e.target.result;
+                };
+                reader.readAsText(file);
+            }
+        }
+
+        function clearAll() {
+            document.getElementById('originalText').value = '';
+            document.getElementById('modifiedText').value = '';
+            document.getElementById('leftTable').innerHTML = '';
+            document.getElementById('rightTable').innerHTML = '';
+            document.getElementById('addedCount').textContent = '0';
+            document.getElementById('removedCount').textContent = '0';
+        }
+
+        function myersDiff(oldLines, newLines) {
+            const N = oldLines.length;
+            const M = newLines.length;
+            
+            if (N === 0 && M === 0) {
+                return [];
+            }
+            
+            if (N === 0) {
+                const result = [];
+                for (let i = 0; i < M; i++) {
+                    result.push({ type: 'added', oldLine: null, newLine: i });
+                }
+                return result;
+            }
+            
+            if (M === 0) {
+                const result = [];
+                for (let i = 0; i < N; i++) {
+                    result.push({ type: 'removed', oldLine: i, newLine: null });
+                }
+                return result;
+            }
+            
+            let isSame = N === M;
+            if (isSame) {
+                for (let i = 0; i < N; i++) {
+                    if (oldLines[i] !== newLines[i]) {
+                        isSame = false;
+                        break;
+                    }
+                }
+                if (isSame) {
+                    const result = [];
+                    for (let i = 0; i < N; i++) {
+                        result.push({ type: 'unchanged', oldLine: i, newLine: i });
+                    }
+                    return result;
+                }
+            }
+            
+            const MAX = N + M;
+            const size = 2 * MAX + 1;
+            const V = new Array(size).fill(-1);
+            V[MAX + 1] = 0;
+            
+            const trace = [];
+            
+            for (let D = 0; D <= MAX; D++) {
+                trace.push([...V]);
+                
+                for (let k = -D; k <= D; k += 2) {
+                    let x;
+                    
+                    if (k === -D || (k !== D && V[MAX + k - 1] < V[MAX + k + 1])) {
+                        x = V[MAX + k + 1];
+                    } else {
+                        x = V[MAX + k - 1] + 1;
+                    }
+                    
+                    let y = x - k;
+                    
+                    while (x < N && y < M && oldLines[x] === newLines[y]) {
+                        x++;
+                        y++;
+                    }
+                    
+                    V[MAX + k] = x;
+                    
+                    if (x >= N && y >= M) {
+                        return backtrack(trace, oldLines, newLines);
+                    }
+                }
+            }
+            
+            return [];
+        }
+
+        function backtrack(trace, oldLines, newLines) {
+            const N = oldLines.length;
+            const M = newLines.length;
+            const diff = [];
+            
+            let x = N;
+            let y = M;
+            
+            for (let D = trace.length - 1; D >= 0; D--) {
+                const V = trace[D];
+                const MAX = oldLines.length + newLines.length;
+                const k = x - y;
+                
+                let prevK;
+                
+                if (k === -D || (k !== D && V[MAX + k - 1] < V[MAX + k + 1])) {
+                    prevK = k + 1;
+                } else {
+                    prevK = k - 1;
+                }
+                
+                const prevX = V[MAX + prevK];
+                const prevY = prevX - prevK;
+                
+                while (x > prevX && y > prevY) {
+                    diff.unshift({ type: 'unchanged', oldLine: x - 1, newLine: y - 1 });
+                    x--;
+                    y--;
+                }
+                
+                if (D > 0) {
+                    if (x > prevX) {
+                        diff.unshift({ type: 'removed', oldLine: x - 1, newLine: null });
+                        x--;
+                    } else if (y > prevY) {
+                        diff.unshift({ type: 'added', oldLine: null, newLine: y - 1 });
+                        y--;
+                    }
+                }
+            }
+            
+            return diff;
+        }
+
+        function charDiff(oldStr, newStr) {
+            const oldChars = oldStr.split('');
+            const newChars = newStr.split('');
+            const diff = myersDiff(oldChars, newChars);
+            
+            let oldResult = '';
+            let newResult = '';
+            
+            for (const item of diff) {
+                if (item.type === 'removed') {
+                    oldResult += `<span class="char-removed">${escHtml(oldChars[item.oldLine])}</span>`;
+                } else if (item.type === 'added') {
+                    newResult += `<span class="char-added">${escHtml(newChars[item.newLine])}</span>`;
+                } else {
+                    oldResult += escHtml(oldChars[item.oldLine]);
+                    newResult += escHtml(newChars[item.newLine]);
+                }
+            }
+            
+            return { oldResult, newResult };
+        }
+
+        function escHtml(s) {
+            return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function foldContext(diff) {
+            const result = [];
+            let unchangedCount = 0;
+            let unchangedStart = 0;
+            
+            for (let i = 0; i < diff.length; i++) {
+                if (diff[i].type === 'unchanged') {
+                    if (unchangedCount === 0) {
+                        unchangedStart = i;
+                    }
+                    unchangedCount++;
+                } else {
+                    if (unchangedCount > 5) {
+                        for (let j = unchangedStart; j < unchangedStart + 3; j++) {
+                            result.push(diff[j]);
+                        }
+                        result.push({ type: 'fold', count: unchangedCount - 6, start: unchangedStart + 3, end: i - 3 });
+                        for (let j = i - 3; j < i; j++) {
+                            result.push(diff[j]);
+                        }
+                    } else {
+                        for (let j = unchangedStart; j < i; j++) {
+                            result.push(diff[j]);
+                        }
+                    }
+                    unchangedCount = 0;
+                    result.push(diff[i]);
+                }
+            }
+            
+            if (unchangedCount > 0) {
+                if (unchangedCount > 5) {
+                    for (let j = unchangedStart; j < unchangedStart + 3; j++) {
+                        result.push(diff[j]);
+                    }
+                    result.push({ type: 'fold', count: unchangedCount - 6, start: unchangedStart + 3, end: diff.length - 3 });
+                    for (let j = diff.length - 3; j < diff.length; j++) {
+                        result.push(diff[j]);
+                    }
+                } else {
+                    for (let j = unchangedStart; j < diff.length; j++) {
+                        result.push(diff[j]);
+                    }
+                }
+            }
+            
+            return result;
+        }
+
+        function compare() {
+            const originalText = document.getElementById('originalText').value;
+            const modifiedText = document.getElementById('modifiedText').value;
+            
+            const oldLines = originalText.split('\n');
+            const newLines = modifiedText.split('\n');
+            
+            const diff = myersDiff(oldLines, newLines);
+            const foldedDiff = foldContext(diff);
+            
+            let addedCount = 0;
+            let removedCount = 0;
+            
+            for (const item of diff) {
+                if (item.type === 'added') addedCount++;
+                if (item.type === 'removed') removedCount++;
+            }
+            
+            document.getElementById('addedCount').textContent = addedCount;
+            document.getElementById('removedCount').textContent = removedCount;
+            
+            renderDiff(foldedDiff, oldLines, newLines);
+        }
+
+        function renderDiff(foldedDiff, oldLines, newLines) {
+            const leftTable = document.getElementById('leftTable');
+            const rightTable = document.getElementById('rightTable');
+            
+            leftTable.innerHTML = '';
+            rightTable.innerHTML = '';
+            
+            let oldLineNum = 1;
+            let newLineNum = 1;
+            
+            for (const item of foldedDiff) {
+                if (item.type === 'fold') {
+                    const foldRowLeft = document.createElement('tr');
+                    foldRowLeft.className = 'fold-row';
+                    foldRowLeft.innerHTML = `
+                        <td class="line-num"></td>
+                        <td class="fold-cell" colspan="2" onclick="expandFold(${item.start}, ${item.end})">
+                            折叠 ${item.count} 行 (点击展开)
+                        </td>
+                    `;
+                    leftTable.appendChild(foldRowLeft);
+                    
+                    const foldRowRight = document.createElement('tr');
+                    foldRowRight.className = 'fold-row';
+                    foldRowRight.innerHTML = `
+                        <td class="line-num"></td>
+                        <td class="fold-cell" colspan="2" onclick="expandFold(${item.start}, ${item.end})">
+                            折叠 ${item.count} 行 (点击展开)
+                        </td>
+                    `;
+                    rightTable.appendChild(foldRowRight);
+                    
+                    oldLineNum += item.count;
+                    newLineNum += item.count;
+                } else if (item.type === 'removed') {
+                    const rowLeft = createLineRow(oldLineNum++, oldLines[item.oldLine], 'removed');
+                    leftTable.appendChild(rowLeft);
+                    
+                    const rowRight = createEmptyRow();
+                    rightTable.appendChild(rowRight);
+                } else if (item.type === 'added') {
+                    const rowLeft = createEmptyRow();
+                    leftTable.appendChild(rowLeft);
+                    
+                    const rowRight = createLineRow(newLineNum++, newLines[item.newLine], 'added');
+                    rightTable.appendChild(rowRight);
+                } else {
+                    const oldLine = oldLines[item.oldLine];
+                    const newLine = newLines[item.newLine];
+                    
+                    if (oldLine !== newLine) {
+                        const { oldResult, newResult } = charDiff(oldLine, newLine);
+                        const rowLeft = createLineRow(oldLineNum++, '', 'unchanged', oldResult);
+                        leftTable.appendChild(rowLeft);
+                        
+                        const rowRight = createLineRow(newLineNum++, '', 'unchanged', newResult);
+                        rightTable.appendChild(rowRight);
+                    } else {
+                        const rowLeft = createLineRow(oldLineNum++, oldLine, 'unchanged');
+                        leftTable.appendChild(rowLeft);
+                        
+                        const rowRight = createLineRow(newLineNum++, newLine, 'unchanged');
+                        rightTable.appendChild(rowRight);
+                    }
+                }
+            }
+        }
+
+        function createLineRow(lineNum, content, type, htmlContent = null) {
+            const row = document.createElement('tr');
+            row.className = `line-row line-${type}`;
+            
+            const numCell = document.createElement('td');
+            numCell.className = 'line-num';
+            numCell.textContent = lineNum;
+            
+            const contentCell = document.createElement('td');
+            contentCell.className = 'line-content';
+            
+            if (htmlContent) {
+                contentCell.innerHTML = htmlContent;
+            } else {
+                contentCell.innerHTML = escHtml(content);
+            }
+            
+            row.appendChild(numCell);
+            row.appendChild(contentCell);
+            
+            return row;
+        }
+
+        function createEmptyRow() {
+            const row = document.createElement('tr');
+            row.className = 'line-row empty-line';
+            
+            const numCell = document.createElement('td');
+            numCell.className = 'line-num';
+            
+            const contentCell = document.createElement('td');
+            contentCell.className = 'line-content';
+            
+            row.appendChild(numCell);
+            row.appendChild(contentCell);
+            
+            return row;
+        }
+
+        function syncScroll(source, targetId) {
+            if (isSyncing) {
+                return;
+            }
+            isSyncing = true;
+            const target = document.getElementById(targetId);
+            target.scrollTop = source.scrollTop;
+            target.scrollLeft = source.scrollLeft;
+            setTimeout(() => {
+                isSyncing = false;
+            }, 0);
+        }
+
+        function expandFold(start, end) {
+            const originalText = document.getElementById('originalText').value;
+            const modifiedText = document.getElementById('modifiedText').value;
+            
+            const oldLines = originalText.split('\n');
+            const newLines = modifiedText.split('\n');
+            
+            const diff = myersDiff(oldLines, newLines);
+            renderDiff(diff, oldLines, newLines);
+        }
+
+        function expandAll() {
+            const originalText = document.getElementById('originalText').value;
+            const modifiedText = document.getElementById('modifiedText').value;
+            
+            if (!originalText && !modifiedText) return;
+            
+            const oldLines = originalText.split('\n');
+            const newLines = modifiedText.split('\n');
+            
+            const diff = myersDiff(oldLines, newLines);
+            renderDiff(diff, oldLines, newLines);
+        }
+
+        window.onload = function() {
+            const sampleOriginal = `function hello() {
+    console.log("Hello, World!");
+    return true;
+}
+
+function add(a, b) {
+    return a + b;
+}
+
+function multiply(a, b) {
+    return a * b;
+}
+
+function subtract(a, b) {
+    return a - b;
+}
+
+function divide(a, b) {
+    return a / b;
+}
+
+function goodbye() {
+    console.log("Goodbye!");
+}`;
+            
+            const sampleModified = `function hello(name) {
+    console.log("Hello, " + name + "!");
+    return true;
+}
+
+function add(a, b) {
+    return a + b;
+}
+
+function multiply(a, b) {
+    return a * b;
+}
+
+function subtract(a, b) {
+    return a - b;
+}
+
+function divide(a, b) {
+    if (b === 0) {
+        throw new Error("Division by zero");
+    }
+    return a / b;
+}
+
+function power(a, b) {
+    return Math.pow(a, b);
+}
+
+goodbye() {
+    console.log("See you!");
+}`;
+            
+            document.getElementById('originalText').value = sampleOriginal;
+            document.getElementById('modifiedText').value = sampleModified;
+            
+            compare();
+        };
+    </script>
+</body>
+</html>
